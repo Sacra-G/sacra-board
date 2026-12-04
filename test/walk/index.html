@@ -44,7 +44,8 @@ h2{margin:0;font-size:22px;font-weight:800;line-height:1.25;text-wrap:balance}
 .frags li:nth-child(even){transform:rotate(.7deg);margin-left:10px}
 .who{font-size:14px;color:var(--wine);font-weight:700}
 .who small{color:#6b5a48;font-weight:500;margin-left:6px;font-size:13px}
-.frags p{margin:2px 0 0;font-size:16px}
+.frags p{margin:2px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.note a{color:var(--wine);font-weight:700}
 .note{margin:2px 4px 0;font-size:13px;color:#6b5a48;text-align:right}
 #net{position:fixed;top:calc(env(safe-area-inset-top) + 84px);left:14px;z-index:3;padding:3px 10px;font-size:12px;line-height:1.4;max-width:calc(100% - 28px);cursor:pointer;box-shadow:3px 4px 0 rgba(10,6,14,.5)}
 #net.ng{background:#f3d3d3}
@@ -76,7 +77,7 @@ h2{margin:0;font-size:22px;font-weight:800;line-height:1.25;text-wrap:balance}
   <button id="x" type="button" aria-label="閉じる">✕</button>
   <div class="hd"><div class="crest"><i id="pc">練</i></div><div><h2 id="ph"></h2><p id="pm" class="meta"></p></div></div>
   <ol id="pl" class="frags"></ol>
-  <p class="note">試作のため、スレとレスはサンプルです</p>
+  <p class="note" id="pn"></p>
  </div>
 </section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -86,27 +87,17 @@ h2{margin:0;font-size:22px;font-weight:800;line-height:1.25;text-wrap:balance}
 <script>
 {
 const $=s=>document.querySelector(s);
-const TH=[
- {t:'12月1日 練習の感想',cat:'練',d:'12/1',n:true,x:-3.7,z:4.3,c:[
-  ['ソプラノ','最後の和音、はじめて息が足りた気がする。ホールの響きに助けられたかも'],
-  ['ベース','低音の入り、来週は頭をそろえたい。ブレスの位置を決めませんか'],
-  ['アルト','2ページ目の転調、音を取り直しておきます'],
-  ['テノール','母音がそろった瞬間、和音が急に明るくなったのがわかった']]},
- {t:'「ウ」の母音のメモ',cat:'声',d:'11/28',n:false,x:3.8,z:4.1,c:[
-  ['テノール','口語の「う」はやめて、いったん「オ」に寄せる'],
-  ['ソプラノ','最後にきれいな「ウ」へ戻すのが難しい…'],
-  ['ベース','鏡を見ながら、唇を前に出しすぎないように練習してます']]},
- {t:'定期演奏会のアンコール案',cat:'演',d:'11/25',n:true,x:-4.5,z:-4.2,c:[
-  ['アルト','しっとりした曲で終わりたい派です'],
-  ['ソプラノ','明るい曲で手拍子もありかも'],
-  ['テノール','両方やる時間はあるかな？'],
-  ['ベース','去年のアンコール、お客さんの反応よかったよね'],
-  ['アルト','候補を3曲くらいに絞って、次の練習で歌ってみたい']]},
- {t:'帰り道に寄れるごはん',cat:'話',d:'11/20',n:false,x:4.6,z:-4.1,c:[
-  ['ベース','駅の近くのうどん屋さん、遅くまで開いてて助かる'],
-  ['ソプラノ','練習のあとは甘いものが食べたくなる']]}
-];
-const WHO='名無しの花びらさん';
+/* 立て札の置き場所（4つ）。中身は掲示板から読む（最近書き込みのあったスレ順） */
+const TH=[[-3.7,4.3],[3.8,4.1],[-4.5,-4.2],[4.6,-4.1]].map(([x,z])=>({t:'読み込み中…',cat:'…',d:'',n:false,rc:0,id:null,x,z}));
+const EXEC='https://script.google.com/macros/s/AKfycbyQ06aFw-56mWc8zlve2Gv6-XY5rPIc5xAS80Ju8zcRpvQ1ZLbdvLOgcfcB7IJTIx9k/exec'; /* テスト用デプロイ（データは本番と同じ。読むだけ） */
+const LOGIN='../'; /* テスト用の入口（ログインは本番の入口と共有） */
+let SESS='';try{SESS=localStorage.getItem('sacra_session')||''}catch(e){}
+function api(fn,args){return fetch(EXEC,{method:'POST',body:JSON.stringify({sacra:'walk',fn,session:SESS,args:args||[]})})
+ .then(r=>{if(!r.ok)throw new Error('通信エラー '+r.status);return r.json()}).then(o=>{if(!o||!o.ok)throw new Error(o&&o.err||'読めませんでした');return o.v})}
+function catOf(t){return /感想|練習|パート/.test(t)?'練':/声|母音|発声|ボイトレ/.test(t)?'声':/演奏会|本番|コンサート|アンコール|コンクール|アンコン/.test(t)?'演':/連絡|お知らせ|日程|伝助/.test(t)?'知':'話'}
+let SEEN={};try{SEEN=JSON.parse(localStorage.getItem('sacraWalkSeen')||'{}')||{}}catch(e){}
+function seen(th){SEEN[th.id]=th.lp;try{localStorage.setItem('sacraWalkSeen',JSON.stringify(SEEN))}catch(e){}}
+const md=s=>{const m=/^\d{4}\/(\d\d)\/(\d\d)/.exec(s||'');return m?(+m[1])+'/'+(+m[2]):''};
 const AT={"tree_pine":[0,0,155,243],"tree_round":[159,0,206,239],"tree_dead":[369,0,180,238],"tree_twist":[553,0,154,226],"totem_a":[711,0,117,220],"totem_b":[832,0,116,219],"stone_a":[952,0,92,197],"banner_gate":[1048,0,199,191],"lamp_a":[1251,0,91,186],"stone_b":[1346,0,98,183],"hut_bone":[1448,0,183,182],"tent_bone":[1635,0,187,180],"lamp_b":[1826,0,95,179],"altar":[0,247,237,172],"banner_frame":[241,247,153,170],"tent_big":[398,247,269,170],"gate":[671,247,183,160],"candle_b":[858,247,79,160],"banner_pole":[941,247,93,158],"candle_a":[1038,247,86,155],"hut_red":[1128,247,173,154],"notice":[1305,247,103,150],"candle_c":[1412,247,61,148],"candle_e":[1477,247,78,139],"pond":[1559,247,305,138],"bush_red":[1868,247,139,137],"bush_white":[0,423,150,134],"bush_purple":[154,423,133,132],"rock_grass":[291,423,144,129],"bush_red2":[439,423,143,129],"bush_purple2":[586,423,125,124],"flowers_white2":[715,423,102,122],"rock_big":[821,423,149,116],"flowers_red":[974,423,109,113],"flowers_purple":[1087,423,113,112],"stump":[1204,423,143,109],"crate":[1351,423,140,108],"sign_plank":[1495,423,122,107],"candle_d":[1621,423,64,107],"grass_a":[1689,423,115,105],"flowers_white":[1808,423,111,104],"clover":[0,561,128,103],"fern":[132,561,133,103],"barrel":[269,561,96,101],"papers":[369,561,124,100],"fence_small":[497,561,159,100],"basket":[660,561,86,96],"grass_c":[750,561,101,95],"fence_red":[855,561,191,94],"shroom_red":[1050,561,106,93],"rock_b":[1160,561,108,91],"bones":[1272,561,141,91],"grass_b":[1417,561,100,90],"rock_moss":[1521,561,139,86],"rock_d":[1664,561,97,79],"shroom_purple":[1765,561,84,78],"rock_flat":[1853,561,119,75],"shroom_purple_s":[0,668,69,71],"twig":[73,668,68,69],"pebble_b":[145,668,70,66],"twigs":[219,668,106,66],"skull":[329,668,68,58],"shroom_red_s":[401,668,59,57],"pebble_c":[464,668,60,49],"pebble_a":[528,668,51,47],"grass_tiny":[583,668,40,44]};
 const AW=2048,AH=1024;
 /* 種類ごとの高さ（ワールド単位）・当たりの半径・ゆれ・灯りの位置（絵の中の割合） */
@@ -222,14 +213,29 @@ function labelTex(th){return tex(512,200,(x,w,h)=>{
  x.fillStyle='#eee2c6';x.font='800 38px "Shippori Mincho B1",serif';x.textAlign='center';x.textBaseline='middle';x.fillText(th.cat,0,-2);x.restore();
  x.fillStyle='#1b1418';x.textAlign='left';x.textBaseline='alphabetic';x.font='800 34px "Shippori Mincho B1",serif';
  let line='',n=0;for(const ch of th.t){if(x.measureText(line+ch).width>300&&line){x.fillText(line,128,72+n*40);line='';n++}line+=ch}x.fillText(line,128,72+n*40);
- x.font='500 22px "Shippori Mincho B1",serif';x.fillStyle='#5a4030';x.fillText('返信 '+th.c.length+' ・ '+th.d,128,h-46);
+ x.font='500 22px "Shippori Mincho B1",serif';x.fillStyle='#5a4030';if(th.id)x.fillText('返信 '+th.rc+(th.d?' ・ '+th.d:''),128,h-46);
  if(th.n){x.beginPath();x.arc(w-46,44,24,0,7);x.fillStyle='#9c2a35';x.fill();x.lineWidth=5;x.strokeStyle='#1b1418';x.stroke();x.fillStyle='#e8b75a';x.font='800 22px "Shippori Mincho B1",serif';x.textAlign='center';x.textBaseline='middle';x.fillText('新',w-46,45)}})}
 TH.forEach((th,i)=>{
  const m=spr('notice',th.x,th.z,{flip:false,s:1,kind:'sign',ud:{i,walk:new T.Vector3(th.x,0,th.z+1.5)}});
  const lt=labelTex(th);const lb=new T.Mesh(new T.PlaneGeometry(2.9,1.13),new T.MeshBasicMaterial({map:lt,transparent:true,alphaTest:.1,color:0xe8e0ee}));lb.position.set(0,3.05,.02);m.add(lb);th.lt=lt;th.m=m;
- if(th.n){th.cd=spr('candle_d',th.x+.85,th.z+.25,{s:1,tap:false,col:0})}
- spr('papers',th.x-.9,th.z+.7,{s:.9+th.c.length*.06,tap:false,col:0,flat:1});
  spr(pick(['grass_a','grass_b','fern']),th.x+.55,th.z+.1,{tap:false})});
+/* 掲示板からスレを読んで、立て札に書く。新しい書き込みがあればろうそく、レスの数だけ紙片を厚く */
+function fillSigns(list){
+ list=list.slice().sort((a,b)=>b.lastPosted-a.lastPosted).slice(0,TH.length);
+ TH.forEach((th,i)=>{const s=list[i];
+  if(!s){Object.assign(th,{t:'（まだスレがありません）',cat:'・',id:null});redraw(th.lt.userData.r);return}
+  const fresh=Date.now()-s.lastPosted<3*864e5;
+  Object.assign(th,{id:s.id,t:s.title,cat:catOf(s.title),rc:Math.max(0,s.resCount-1),d:md(s.lastLabel),lp:s.lastPosted,
+   n:SEEN[s.id]!==undefined?s.lastPosted>SEEN[s.id]:fresh});
+  redraw(th.lt.userData.r);
+  if(th.n)th.cd=spr('candle_d',th.x+.85,th.z+.25,{s:1,tap:false,col:0});
+  if(th.rc)spr('papers',th.x-.9,th.z+.7,{s:Math.min(1.5,.9+th.rc*.04),tap:false,col:0,flat:1})})}
+function noLogin(msg){const th=TH[0];Object.assign(th,{t:msg,cat:'鍵',id:null,need:true});redraw(th.lt.userData.r);
+ TH.slice(1).forEach(t=>{t.t='';t.cat='・';redraw(t.lt.userData.r)})}
+if(!SESS)noLogin('ログインしてください');
+else api('listThreads').then(fillSigns).catch(e=>{
+ if(/SESSION|ログイン/.test(e.message)){SESS='';noLogin('ログインし直してください')}
+ else TH.forEach(t=>{t.t='読めませんでした';t.cat='！';t.err=e.message;redraw(t.lt.userData.r)})});
 
 /* 集落：奥の小屋とテント */
 spr('tent_big',-7.6,-8.8,{flip:false});spr('hut_red',7.4,-9.2,{flip:false});
@@ -372,11 +378,25 @@ function netStart(){
 
 /* ---- パネル ---- */
 const panel=$('#panel');let open=-1;
-function openPanel(i){const th=TH[i];open=i;$('#pc').textContent=th.cat;$('#ph').textContent=th.t;
- const pm=$('#pm');pm.textContent='';[WHO,th.d,'返信 '+th.c.length].forEach((x,k)=>{const sp=document.createElement('span');sp.textContent=(k?' ・ ':'')+x;pm.appendChild(sp)});
- const ol=$('#pl');ol.textContent='';th.c.forEach(([part,txt])=>{const li=document.createElement('li'),w=document.createElement('div'),s=document.createElement('small'),p=document.createElement('p');w.className='who';w.textContent=WHO;s.textContent=part;w.appendChild(s);p.textContent=txt;li.append(w,p);ol.appendChild(li)});ol.scrollTop=0;
- panel.classList.add('on');
- if(th.n){th.n=false;redraw(th.lt.userData.r);if(th.cd){const p=th.cd.position.clone();p.y=.6;dust(p,5);scene.remove(th.cd);th.cd.children.forEach(c=>{const k=FL.findIndex(f=>f.s===c);if(k>=0)FL.splice(k,1)})}}}
+function li(name,part,body,date){const el=document.createElement('li'),w=document.createElement('div'),p=document.createElement('p');w.className='who';w.textContent=name;
+ if(part){const s=document.createElement('small');s.textContent=part;w.appendChild(s)}if(date){const s=document.createElement('small');s.textContent=date;w.appendChild(s)}
+ p.textContent=body;el.append(w,p);return el}
+function setNote(txt,href){const n=$('#pn');n.textContent='';if(!href){n.textContent=txt;return}const a=document.createElement('a');a.href=href;a.textContent=txt;n.appendChild(a)}
+function openPanel(i){const th=TH[i],ol=$('#pl'),pm=$('#pm');open=i;$('#pc').textContent=th.cat;$('#ph').textContent=th.t;pm.textContent='';ol.textContent='';ol.scrollTop=0;
+ if(th.need){ol.appendChild(li('灯りの森','','掲示板の立て札を読むには、この端末のブラウザで掲示板（テスト用の入口）にログインしてから、もう一度ここを開いてください。','',''));setNote('テスト用の入口でログインする →',LOGIN);panel.classList.add('on');return}
+ if(th.err){ol.appendChild(li('灯りの森','',th.err,''));setNote('');panel.classList.add('on');return}
+ if(!th.id)return;
+ setNote('本物の掲示板を読んでいます（閲覧数は増えません）');
+ ol.appendChild(li('','','開いています…',''));panel.classList.add('on');
+ if(th.n){th.n=false;redraw(th.lt.userData.r);if(th.cd){const p=th.cd.position.clone();p.y=.6;dust(p,5);scene.remove(th.cd);th.cd.children.forEach(c=>{const k=FL.findIndex(f=>f.s===c);if(k>=0)FL.splice(k,1)});th.cd=null}}
+ seen(th);
+ api('getThread',[th.id]).then(v=>{if(open!==i)return;
+  const ps=v.posts.slice().sort((a,b)=>a.no-b.no),first=ps[0];
+  [v.creatorName,first?md(first.date):'','返信 '+Math.max(0,ps.length-1)].filter(Boolean).forEach((x,k)=>{const sp=document.createElement('span');sp.textContent=(k?' ・ ':'')+x;pm.appendChild(sp)});
+  ol.textContent='';ps.forEach(p=>{const im=p.images&&p.images.length?'［画像 '+p.images.length+'枚］':'';
+   ol.appendChild(li(p.no+'  '+(p.name||'')+(p.trip?' ◆'+p.trip:''),p.part,p.deleted?'（削除されました）':(p.body+(im?(p.body?'\n':'')+im:'')),md(p.date)))});
+  ol.scrollTop=0})
+ .catch(e=>{if(open!==i)return;ol.textContent='';ol.appendChild(li('灯りの森','','読めませんでした：'+e.message,''))})}
 function closePanel(){panel.classList.remove('on');open=-1}
 $('#x').addEventListener('click',closePanel);
 addEventListener('keydown',e=>{if(e.key==='Escape')closePanel()});
