@@ -255,7 +255,7 @@ body.ez #bWL,body.ez #bWR,body.ez #bWX,body:not(.ez) #bWE{display:none!important
     <div class="gbtns" style="margin-top:12px"><button class="pri" id="resAgain">もう一度</button><button class="ghost" id="resSet">設定にもどる</button><button class="ghost" id="resBoard">掲示板に戻る</button></div></div>
 </div>
 
-<div id="rot" class="ov"><b>横向きにしてください</b><span style="color:var(--sub)">鬼ごっこは横画面で遊びます</span><a href="../" style="margin-top:14px;color:var(--pink)">掲示板に戻る</a></div>
+<div id="rot" class="ov"><b>横向きにしてください</b><span style="color:var(--sub)">鬼ごっこは横画面で遊びます</span><a href="../" onclick="event.preventDefault();toBoard()" style="margin-top:14px;color:var(--pink)">掲示板に戻る</a></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -283,8 +283,8 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){retu
 const KEY='sacrashinjuku.v1';
 const saved=store.get(KEY)||{};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// 掲示板（テスト用の入口）へ戻る。このページは掲示板と同じ GitHub Pages の test/hideseek/ に置く
-const BOARD_URL='../';
+// 掲示板へ戻る。このページは掲示板と同じ GitHub Pages の hideseek/ に置く（v0.1.31 から本番の入口。テスト用の入口から来たときは ?from=test で test/ へ戻す）
+const BOARD_URL=/[?&]from=test\b/.test(location.search)?'../test/':'../';
 function toBoard(){try{if(typeof G!=='undefined'&&G.active&&G.phase!=='result')logSave('board')}catch(e){}location.href=BOARD_URL}
 const TOWER_URL='https://claude.ai/artifact/W6pZqUcWjX1D9Avj8vnWwA';
 
@@ -1504,7 +1504,7 @@ function elevSheet(rec){const b=rec.b,tw=rec.parts.find(p=>p.tower),e=rec.elev;c
       const[x,z]=F.w2(lx,lz);player.x=x;player.z=z;player.y=it[1]+0.05;player.vy=0;inT=0;updateInteriors(1)})})}
 
 // ================= 鬼ごっこ（Hide&Seek v0.0.1）：VRM・音・粒子・覚醒・カットイン・CPU =================
-const MODEL_URL={C:'models/c.vrm',M:'models/m.vrm'}; // GitHub Pages（掲示板 test/hideseek/）に置いたモデル
+const MODEL_URL={C:'models/c.vrm',M:'models/m.vrm'}; // GitHub Pages（掲示板 hideseek/）に置いたモデル
 const GS_KEY='sacraoni.v1';
 const GDEF={viewDist:400,autoRes:1,wireRange:60,oniMark:'halo',oniSpd:1,runSpd:1,oniSize:1,runSize:1,catchR:1.15,oniWait:8,odmMode:'easy',cpuIn:0,rule:'fue',time:180,cpu:3,oni:1,role:'rand',area:150,tod:0,model:'C',view:'fps',ear:2,pAmt:30,pCol:'#c23aa0',pLife:8,awUnlock:60,awDur:10,awSize:1.3,awGlow:0.4,awEar:1.5,awSpd:1.25};
 const GS=Object.assign({},GDEF,store.get(GS_KEY)||{});
