@@ -283,7 +283,7 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){retu
 const KEY='sacrashinjuku.v1';
 const saved=store.get(KEY)||{};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// 掲示板へ戻る。このページは掲示板と同じ GitHub Pages の hideseek/ に置く（v0.1.31 から本番の入口。テスト用の入口から来たときは ?from=test で test/ へ戻す）
+// 掲示板へ戻る。このページは掲示板と同じ GitHub Pages の hideseek/ に置く（v0.1.30 から本番の入口。テスト用の入口から来たときは ?from=test で test/ へ戻す）
 const BOARD_URL=/[?&]from=test\b/.test(location.search)?'../test/':'../';
 function toBoard(){try{if(typeof G!=='undefined'&&G.active&&G.phase!=='result')logSave('board')}catch(e){}location.href=BOARD_URL}
 const TOWER_URL='https://claude.ai/artifact/W6pZqUcWjX1D9Avj8vnWwA';
