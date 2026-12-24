@@ -36,7 +36,7 @@
   // ホーム画面のアプリとして開くと、iPhoneは埋め込んだ掲示板側の保存データを閉じるたびに消してしまうため
   (function () {
     // v0.1.30：3Dの中身（s3d_code・s3d_codever）と前に見たカード（s3d_items）も預かる。iPhone はアプリを閉じると掲示板の枠の中の記憶を消すため
-    var KEYS = ['sacra_session', 'sacra_look', 's3d_code', 's3d_codever', 's3d_items'];
+    var KEYS = ['sacra_session', 'sacra_look', 'sacra_me', 's3d_code', 's3d_codever', 's3d_items'];
     var FROM = /^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/; // 掲示板（GAS）の画面からの依頼だけ受け付ける
     var EXEC = 'https://script.google.com/macros/s/AKfycbwxbNtPd44XtKkLFelMUgYnDQudUnXYAUpHcVlwbuVQzEmTdvd09Z5PM7TymDB4uQ/exec';
     // v0.1.30：掲示板（パッチノートのボタン）から開けるページ。名前 → この入口から見た場所。ここに無いものは開かない
