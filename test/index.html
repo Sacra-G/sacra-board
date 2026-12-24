@@ -92,7 +92,7 @@
     function insets() { var cs = getComputedStyle(probe); return { top: parseFloat(cs.paddingTop) || 0, bottom: parseFloat(cs.paddingBottom) || 0 }; }
     // 掲示板を開くとき、時計の帯（上）とホームバー（下）の高さをURLで伝える
     var ins = insets();
-    document.getElementById('board').src = EXEC + '?st=' + Math.round(ins.top) + '&sb=' + Math.round(ins.bottom);
+    document.getElementById('board').src = EXEC + '?st=' + Math.round(ins.top) + '&sb=' + Math.round(ins.bottom) + '&meter=1'; // meter=1：計測モード（使ってよい人にだけボタンが出る。本番の入口には付けない）
     // 画面の向きが変わったら帯の高さを伝え直す
     window.addEventListener('resize', function () { fit(); if (last) try { last.source.postMessage({ sacra: 'inset', inset: insets() }, last.origin); } catch (err) {} });
     window.addEventListener('message', function (e) {
