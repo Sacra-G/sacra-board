@@ -22,6 +22,9 @@
   iframe { position: fixed; top: 0; left: 0; width: 100%; height: 100%; border: 0; display: block; }
   /* iPhone・iPad だけ：v.0.1.5 で下まで表示できていた指定と同じ（時計の帯の分を足し、最低でも 100vh） */
   html.ios iframe { height: calc(100% + env(safe-area-inset-top, 0px)); min-height: 100vh; }
+  /* 2026-12-29 iPhone の時計の所（アイランドの左右）を押すと、掲示板をいちばん上へ。
+     押した場所はページに知らされず、iPhone は「ページを上の端へ戻す」だけを行う。そこで、いつも 2px だけ下へずらしておき、0 に戻されたら合図とみなす（JS の REST） */
+  html.ios.tt { overflow-y: scroll; scrollbar-width: none; } html.ios.tt body { overflow: visible; } html.tt::-webkit-scrollbar { display: none; }
   #vh { position: fixed; top: 0; left: 0; width: 0; height: 100vh; visibility: hidden; pointer-events: none; }
   #probe { position: fixed; top: 0; left: 0; visibility: hidden; pointer-events: none; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 </style>
@@ -35,6 +38,7 @@
   // 掲示板のログイン情報と着せ替えを、この入口ページに預かる。
   // ホーム画面のアプリとして開くと、iPhoneは埋め込んだ掲示板側の保存データを閉じるたびに消してしまうため
   (function () {
+    // v0.1.38：自分の情報（sacra_me）も預かる。起動のとき、サーバーの返事を待たずに画面を出すため
     // v0.1.30：3Dの中身（s3d_code・s3d_codever）と前に見たカード（s3d_items）も預かる。iPhone はアプリを閉じると掲示板の枠の中の記憶を消すため
     var KEYS = ['sacra_session', 'sacra_look', 'sacra_me', 's3d_code', 's3d_codever', 's3d_items'];
     var FROM = /^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/; // 掲示板（GAS）の画面からの依頼だけ受け付ける
@@ -49,6 +53,16 @@
     var size = {};
     var iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var vhEl = document.getElementById('vh'), lastH = 0, lastPortrait = null;
+    // 時計の所のタップ：REST＝ふだんのずらし幅（px）。iPhone のホーム画面アプリだけ 2、ほかは 0（今までどおり）
+    var REST = 0, restT = 0;
+    function rest() { if (window.scrollX || Math.round(window.scrollY) !== REST) window.scrollTo(0, REST); }
+    function onSlide() {
+      var y = window.scrollY || 0, vv = window.visualViewport;
+      if (REST && y < 1) { // 上の端へ戻された
+        if (last && !(vv && window.innerHeight - vv.height > 150)) try { last.source.postMessage({ sacra: 'top' }, last.origin); } catch (err) {} // 文字を打っている間は無視
+        clearTimeout(restT); restT = setTimeout(rest, 350);
+      } else if (y > REST + 1 || window.scrollX) rest();
+    }
     function fit() {
       var portrait = window.innerHeight >= window.innerWidth;
       var sh = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
@@ -63,7 +77,8 @@
         // ページ自体の高さも同じにしないと、下のホームバーの所で掲示板が切れて描かれない
         var h = Math.max(window.innerHeight, document.documentElement.clientHeight, isApp() ? sh : 0); // v.0.1.5 と同じ計算（CSS の min-height: 100vh と合わせて効く）
         board.style.height = h + 'px';
-        document.documentElement.style.height = document.body.style.height = h + 'px';
+        REST = isApp() ? 2 : 0; document.documentElement.classList.toggle('tt', !!REST);
+        document.documentElement.style.height = document.body.style.height = (h + REST) + 'px';
       } else {
         // Android など：実際に見えている範囲（visualViewport）にぴったり合わせる。
         // 100vh や画面そのものの高さは URL バー・ナビゲーションバーの分も含むので使わない。
@@ -74,17 +89,18 @@
         var h2 = lastH && lastH - see > 150 ? lastH : see;
         lastH = h2;
         board.style.height = h2 + 'px';
+        REST = 0; document.documentElement.classList.remove('tt');
         document.documentElement.style.height = document.body.style.height = '';
       }
-      if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+      rest();
       size = { app: isApp(), ios: iOS ? (iosApp ? 'app' : 'tab') : '', inner: window.innerHeight, screen: sh, v100: vhEl.offsetHeight, frame: board.offsetHeight, sy: Math.round(window.scrollY || 0), vt: vv ? Math.round(vv.offsetTop) : 0, vh: vv ? Math.round(vv.height) : 0 }; // 確認用（掲示板の設定画面に出す）
     }
     fit();
     window.addEventListener('load', fit);
     // 何かの拍子に入口ページがずれたら、すぐ元の位置へ戻す
-    window.addEventListener('scroll', function () { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); }, { passive: true });
+    window.addEventListener('scroll', onSlide, { passive: true });
     if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
-    if (window.visualViewport) window.visualViewport.addEventListener('scroll', function () { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); });
+    if (window.visualViewport) window.visualViewport.addEventListener('scroll', onSlide);
     setTimeout(fit, 600);
     window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
     function insets() { var cs = getComputedStyle(probe); return { top: parseFloat(cs.paddingTop) || 0, bottom: parseFloat(cs.paddingBottom) || 0 }; }
